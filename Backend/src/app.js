@@ -7,7 +7,7 @@ const app = express()
 app.use(express.json())
 app.use(cookieParser())
 app.use(cors({
-    origin: "http://localhost:5173",
+    origin: process.env.FRONTEND_URL || "http://localhost:5173",
     credentials: true
 }))
 
@@ -20,6 +20,16 @@ const interviewRouter = require("./routes/interview.routes")
 app.use("/api/auth", authRouter)
 app.use("/api/interview", interviewRouter)
 
+app.use((err, req, res, next) => {
+    console.error(err)
 
+    if (err.type === "entity.too.large" || err.code === "LIMIT_FILE_SIZE") {
+        return res.status(413).json({ message: "Uploaded file is too large." })
+    }
+
+    res.status(err.status || 500).json({
+        message: err.message || "Something went wrong. Please try again."
+    })
+})
 
 module.exports = app

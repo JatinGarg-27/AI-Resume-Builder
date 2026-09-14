@@ -1,7 +1,7 @@
 import axios from "axios";
 
 const api = axios.create({
-    baseURL: "http://localhost:3000",
+    baseURL: import.meta.env.VITE_API_URL,
     withCredentials: true,
 })
 
@@ -54,6 +54,16 @@ export const generateResumePdf = async ({ interviewReportId }) => {
     const response = await api.post(`/api/interview/resume/pdf/${interviewReportId}`, null, {
         responseType: "blob"
     })
+
+    return response.data
+}
+
+
+/**
+ * @description Service to send a chat message to the AI interview coach, grounded on the interview report.
+ */
+export const sendChatMessage = async ({ interviewId, message }) => {
+    const response = await api.post(`/api/interview/${interviewId}/chat`, { message })
 
     return response.data
 }

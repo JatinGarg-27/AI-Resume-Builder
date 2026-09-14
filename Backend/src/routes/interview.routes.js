@@ -38,5 +38,13 @@ interviewRouter.get("/", authMiddleware.authUser, interviewController.getAllInte
 interviewRouter.post("/resume/pdf/:interviewReportId", authMiddleware.authUser, interviewController.generateResumePdfController)
 
 
+/**
+ * @route POST /api/interview/:interviewId/chat
+ * @description send a chat message to the AI interview coach, grounded on the interview report via RAG.
+ * @access private
+ */
+interviewRouter.post("/:interviewId/chat", authMiddleware.authUser, interviewController.sendChatMessageController)
+
+
 
 module.exports = interviewRouter

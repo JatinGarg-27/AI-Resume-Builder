@@ -64,6 +64,38 @@ const preparationPlanSchema = new mongoose.Schema({
     } ]
 })
 
+const chunkSchema = new mongoose.Schema({
+    text: {
+        type: String,
+        required: [ true, "Chunk text is required" ]
+    },
+    type: {
+        type: String,
+        enum: [ "resume", "technicalQuestion", "behavioralQuestion", "skillGap", "preparationPlan" ],
+        required: [ true, "Chunk type is required" ]
+    },
+    embedding: {
+        type: [ Number ],
+        required: [ true, "Chunk embedding is required" ]
+    }
+}, {
+    _id: false
+})
+
+const chatMessageSchema = new mongoose.Schema({
+    role: {
+        type: String,
+        enum: [ "user", "model" ],
+        required: [ true, "Chat message role is required" ]
+    },
+    message: {
+        type: String,
+        required: [ true, "Chat message text is required" ]
+    }
+}, {
+    timestamps: true
+})
+
 const interviewReportSchema = new mongoose.Schema({
     jobDescription: {
         type: String,
@@ -84,6 +116,8 @@ const interviewReportSchema = new mongoose.Schema({
     behavioralQuestions: [ behavioralQuestionSchema ],
     skillGaps: [ skillGapSchema ],
     preparationPlan: [ preparationPlanSchema ],
+    chunks: [ chunkSchema ],
+    chatHistory: [ chatMessageSchema ],
     user: {
         type: mongoose.Schema.Types.ObjectId,
         ref: "users"

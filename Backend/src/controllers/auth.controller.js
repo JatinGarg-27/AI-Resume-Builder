@@ -3,6 +3,13 @@ const bcrypt = require("bcryptjs")
 const jwt = require("jsonwebtoken")
 const tokenBlacklistModel = require("../models/blacklist.model")
 
+const AUTH_COOKIE_OPTIONS = {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
+    maxAge: 24 * 60 * 60 * 1000
+}
+
 /**
  * @name registerUserController
  * @description register a new user, expects username, email and password in the request body
@@ -15,6 +22,18 @@ async function registerUserController(req, res) {
     if (!username || !email || !password) {
         return res.status(400).json({
             message: "Please provide username, email and password"
+        })
+    }
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        return res.status(400).json({
+            message: "Please provide a valid email address"
+        })
+    }
+
+    if (password.length < 8) {
+        return res.status(400).json({
+            message: "Password must be at least 8 characters long"
         })
     }
 
@@ -42,7 +61,7 @@ async function registerUserController(req, res) {
         { expiresIn: "1d" }
     )
 
-    res.cookie("token", token)
+    res.cookie("token", token, AUTH_COOKIE_OPTIONS)
 
 
     res.status(201).json({
@@ -88,7 +107,7 @@ async function loginUserController(req, res) {
         { expiresIn: "1d" }
     )
 
-    res.cookie("token", token)
+    res.cookie("token", token, AUTH_COOKIE_OPTIONS)
     res.status(200).json({
         message: "User loggedIn successfully.",
         user: {
@@ -112,7 +131,7 @@ async function logoutUserController(req, res) {
         await tokenBlacklistModel.create({ token })
     }
 
-    res.clearCookie("token")
+    res.clearCookie("token", AUTH_COOKIE_OPTIONS)
 
     res.status(200).json({
         message: "User logged out successfully"

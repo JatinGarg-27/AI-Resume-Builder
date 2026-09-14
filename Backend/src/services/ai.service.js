@@ -57,10 +57,29 @@ async function generateInterviewReport({ resume, selfDescription, jobDescription
 
 
 
+async function generateChatReply(prompt) {
+    const response = await ai.models.generateContent({
+        model: "gemini-3-flash-preview",
+        contents: prompt
+    })
+
+    return response.text
+}
+
+
 async function generatePdfFromHtml(htmlContent) {
     const browser = await puppeteer.launch()
     const page = await browser.newPage();
-    await page.setContent(htmlContent, { waitUntil: "networkidle0" })
+
+    await page.setRequestInterception(true)
+    page.on("request", (request) => {
+        if (request.isNavigationRequest() && request.frame() === page.mainFrame()) {
+            return request.continue()
+        }
+        request.abort()
+    })
+
+    await page.setContent(htmlContent, { waitUntil: "domcontentloaded" })
 
     const pdfBuffer = await page.pdf({
         format: "A4", margin: {
@@ -113,4 +132,4 @@ async function generateResumePdf({ resume, selfDescription, jobDescription }) {
 
 }
 
-module.exports = { generateInterviewReport, generateResumePdf }
+module.exports = { generateInterviewReport, generateResumePdf, generateChatReply }

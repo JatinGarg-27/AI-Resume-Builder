@@ -1,20 +1,28 @@
-.button{
+@use "./variables" as *;
 
+.button {
     border: none;
     outline: none;
-    padding-inline: 1.5rem;
-    padding-block: 0.75rem;
-    border-radius: 1rem;
+    padding-inline: 1.75rem;
+    padding-block: 0.7rem;
+    border-radius: $radius-pill;
     cursor: pointer;
+    font-family: $font-stack;
+    font-size: 0.9rem;
+    font-weight: 600;
 
-    transition: all 0.3s ease-in-out;
+    transition: all 0.2s ease-in-out;
 
-    &.primary-button{
-        background-color: #e1034d;
-        color: white;
+    &.primary-button {
+        background-color: $btn-bg;
+        color: $btn-text;
+
+        &:hover {
+            background-color: $btn-bg-hover;
+        }
     }
 
-    &:active{
-        transform: scale(0.9);
+    &:active {
+        transform: scale(0.96);
     }
 }
