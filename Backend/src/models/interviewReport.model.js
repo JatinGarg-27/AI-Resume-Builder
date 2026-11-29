@@ -64,6 +64,19 @@ const preparationPlanSchema = new mongoose.Schema({
     } ]
 })
 
+const resumeLinkSchema = new mongoose.Schema({
+    text: {
+        type: String,
+        default: ""
+    },
+    url: {
+        type: String,
+        required: [ true, "Link url is required" ]
+    }
+}, {
+    _id: false
+})
+
 const chunkSchema = new mongoose.Schema({
     text: {
         type: String,
@@ -106,6 +119,14 @@ const interviewReportSchema = new mongoose.Schema({
     },
     selfDescription: {
         type: String,
+    },
+    resumeLinks: {
+        type: [ resumeLinkSchema ],
+        default: []
+    },
+    resumePageCount: {
+        type: Number,
+        min: 1
     },
     matchScore: {
         type: Number,

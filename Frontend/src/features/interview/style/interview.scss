@@ -35,6 +35,16 @@ $severity-low: #3fb950;
     justify-content: space-between;
 }
 
+.interview-error {
+    margin-bottom: 1rem;
+    padding: 0.75rem 1rem;
+    border: 1px solid $severity-high;
+    border-radius: 0.5rem;
+    color: $severity-high;
+    font-size: 0.9rem;
+    line-height: 1.4;
+}
+
 .interview-divider {
     width: 1px;
     background-color: $border-color;

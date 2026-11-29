@@ -3,6 +3,7 @@ const { generateInterviewReport, generateResumePdf, generateChatReply } = requir
 const interviewReportModel = require("../models/interviewReport.model")
 const { embedChunks } = require("../../chatbot/ingestion")
 const { retrieveRelevantChunks } = require("../../chatbot/retrieval")
+const { extractPdfMeta } = require("../services/resumeLinks.service")
 
 const CHAT_TOP_K = 4
 const CHAT_HISTORY_WINDOW = 6
@@ -29,9 +30,22 @@ async function generateInterViewReportController(req, res) {
         })
     }
 
-    const resumeContent = req.file
-        ? (await (new pdfParse.PDFParse(Uint8Array.from(req.file.buffer))).getText()).text
-        : ""
+    let resumeContent = ""
+    let resumeLinks = []
+    let resumePageCount
+
+    if (req.file) {
+        // getText() drops the hidden link targets, so the link annotations are read separately.
+        const parser = new pdfParse.PDFParse(Uint8Array.from(req.file.buffer))
+        try {
+            resumeContent = (await parser.getText()).text
+            const meta = await extractPdfMeta(parser)
+            resumeLinks = meta.links
+            resumePageCount = meta.pageCount
+        } finally {
+            await parser.destroy().catch(() => { })
+        }
+    }
 
     const interViewReportByAi = await generateInterviewReport({
         resume: resumeContent,
@@ -42,6 +56,8 @@ async function generateInterViewReportController(req, res) {
     const interviewReport = await interviewReportModel.create({
         user: req.user.id,
         resume: resumeContent,
+        resumeLinks,
+        resumePageCount,
         selfDescription,
         jobDescription,
         ...interViewReportByAi
@@ -110,16 +126,35 @@ async function generateResumePdfController(req, res) {
         })
     }
 
-    const { resume, jobDescription, selfDescription } = interviewReport
+    const { resume, jobDescription, selfDescription, resumeLinks, resumePageCount, skillGaps } = interviewReport
 
-    const pdfBuffer = await generateResumePdf({ resume, jobDescription, selfDescription })
+    try {
+        const pdfBuffer = await generateResumePdf({
+            resume,
+            jobDescription,
+            selfDescription,
+            // Old reports have no saved links or page count; they still work.
+            resumeLinks: (resumeLinks || []).map((l) => ({ text: l.text, url: l.url })),
+            resumePageCount,
+            skillGaps: (skillGaps || []).map((g) => ({ skill: g.skill, severity: g.severity }))
+        })
 
-    res.set({
-        "Content-Type": "application/pdf",
-        "Content-Disposition": `attachment; filename=resume_${interviewReportId}.pdf`
-    })
+        res.set({
+            "Content-Type": "application/pdf",
+            "Content-Disposition": `attachment; filename=resume_${interviewReportId}.pdf`
+        })
 
-    res.send(pdfBuffer)
+        return res.send(pdfBuffer)
+    } catch (err) {
+        console.error("generateResumePdfController failed:", err)
+
+        // Always answer with JSON so the client can show a clear message.
+        return res.status(err.status || 500).json({
+            message: err.status
+                ? err.message
+                : "Could not generate your resume. Please try again."
+        })
+    }
 }
 
 /**
